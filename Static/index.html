@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flash — AI Video Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #07080d;
+      --surface: #0d0f16;
+      --border: rgba(255,255,255,0.06);
+      --accent: #e8ff47;
+      --text: #efefef;
+      --muted: #4a4a5a;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 60px 20px;
+    }
+
+    /* Cinematic background glow */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(232,255,71,0.04) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 50% at 80% 90%, rgba(255,100,50,0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 700px;
+    }
+
+    /* Header */
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(64px, 12vw, 100px);
+      color: var(--accent);
+      letter-spacing: 6px;
+      line-height: 1;
+      text-shadow: 0 0 80px rgba(232,255,71,0.15);
+    }
+    .logo span {
+      color: #fff;
+      opacity: 0.15;
+    }
+    .tagline {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: 6px;
+      margin-bottom: 48px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 300;
+      line-height: 1.7;
+      padding: 14px 16px;
+      resize: none;
+      outline: none;
+      transition: border-color 0.25s;
+    }
+    textarea:focus { border-color: rgba(232,255,71,0.25); }
+    textarea::placeholder { color: var(--muted); }
+
+    select {
+      width: 100%;
+      margin-top: 20px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      padding: 11px 14px;
+      outline: none;
+      cursor: pointer;
+    }
+    select option { background: #0d0f16; }
+
+    /* Examples */
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .chip {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Button */
+    .btn {
+      width: 100%;
+      padding: 17px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 4px;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 0 0 rgba(232,255,71,0);
+    }
+    .btn:hover:not(:disabled) {
+      opacity: 0.92;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(232,255,71,0.15);
+    }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    /* Status */
+    #status-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 16px;
+    }
+
+    .status-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .status-dot.running { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+    .status-dot.done { background: #4ade80; animation: none; }
+    .status-dot.error { background: #f87171; animation: none; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .status-text { font-size: 14px; font-weight: 300; color: var(--muted); }
+
+    /* Progress bar */
+    .progress-track {
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.6s ease;
+    }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      transition: color 0.3s;
+    }
+    .step.active { color: var(--text); }
+    .step.done { color: #4ade80; }
+    .step-icon { font-size: 16px; width: 20px; text-align: center; }
+
+    /* Video result */
+    #result-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    #result-box video {
+      width: 100%;
+      display: block;
+      border-radius: 0;
+    }
+    .result-footer {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .result-label {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .download-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 8px 16px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .download-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Error */
+    #error-box {
+      display: none;
+      background: rgba(248,113,113,0.05);
+      border: 1px solid rgba(248,113,113,0.15);
+      border-radius: 16px;
+      padding: 20px 24px;
+      font-size: 14px;
+      color: #f87171;
+      margin-bottom: 16px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 40px;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="logo">Flash<span>.</span></div>
+  <p class="tagline">AI Video Generator &mdash; Type a topic. Get a video.</p>
+
+  <!-- Input Card -->
+  <div class="card" id="input-card">
+    <label>What should your video be about?</label>
+    <textarea id="prompt" rows="3" placeholder="e.g. how black holes are formed, the history of pizza, life of a butterfly..."></textarea>
+
+    <div class="examples">
+      <button class="chip" onclick="useExample(this)">🌌 Black holes</button>
+      <button class="chip" onclick="useExample(this)">🦋 Life of a butterfly</button>
+      <button class="chip" onclick="useExample(this)">🍕 History of pizza</button>
+      <button class="chip" onclick="useExample(this)">🌐 How the internet works</button>
+      <button class="chip" onclick="useExample(this)">🏛️ Ancient Egypt</button>
+    </div>
+
+    <label style="margin-top:20px">Narrator Voice</label>
+    <select id="voice">
+      <option value="female_us">🇺🇸 Female — US</option>
+      <option value="male_us">🇺🇸 Male — US</option>
+      <option value="female_uk">🇬🇧 Female — UK</option>
+      <option value="male_uk">🇬🇧 Male — UK</option>
+      <option value="female_au">🇦🇺 Female — AU</option>
+    </select>
+
+    <button class="btn" id="gen-btn" onclick="generate()">⚡ Generate Video</button>
+  </div>
+
+  <!-- Status Card -->
+  <div id="status-box">
+    <div class="status-header">
+      <div class="status-dot running" id="status-dot"></div>
+      <span class="status-text" id="status-text">Starting up...</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="steps">
+      <div class="step" id="step-script"><span class="step-icon">📄</span> Generating script with AI</div>
+      <div class="step" id="step-media"><span class="step-icon">🎨</span> Creating images & video clips</div>
+      <div class="step" id="step-audio"><span class="step-icon">🔊</span> Generating voiceover</div>
+      <div class="step" id="step-render"><span class="step-icon">🎬</span> Assembling final video</div>
+    </div>
+  </div>
+
+  <!-- Error Box -->
+  <div id="error-box"></div>
+
+  <!-- Result -->
+  <div id="result-box">
+    <video id="result-video" controls></video>
+    <div class="result-footer">
+      <span class="result-label">✅ Video Ready</span>
+      <a id="download-link" class="download-btn" download>⬇ Download</a>
+    </div>
+  </div>
+
+  <footer>Flash &mdash; Runs 100% locally on your machine</footer>
+</div>
+
+<script>
+  let jobId = null;
+  let pollInterval = null;
+  let stepIndex = 0;
+  const steps = ['step-script', 'step-media', 'step-audio', 'step-render'];
+  const stepProgress = [15, 40, 70, 90];
+
+  function useExample(btn) {
+    const map = {
+      '🌌 Black holes': 'how black holes are formed',
+      '🦋 Life of a butterfly': 'life cycle of a butterfly',
+      '🍕 History of pizza': 'the history of pizza',
+      '🌐 How the internet works': 'how the internet works',
+      '🏛️ Ancient Egypt': 'the history of ancient Egypt',
+    };
+    document.getElementById('prompt').value = map[btn.textContent.trim()] || '';
+  }
+
+  async function generate() {
+    const prompt = document.getElementById('prompt').value.trim();
+    if (!prompt) { alert('Please enter a topic!'); return; }
+
+    const voice = document.getElementById('voice').value;
+    const btn = document.getElementById('gen-btn');
+
+    // Reset UI
+    btn.disabled = true;
+    document.getElementById('result-box').style.display = 'none';
+    document.getElementById('error-box').style.display = 'none';
+    document.getElementById('status-box').style.display = 'block';
+    setProgress(5, 'Sending request...');
+    stepIndex = 0;
+
+    try {
+      const res = await fetch('/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, voice })
+      });
+      const data = await res.json();
+      jobId = data.job_id;
+      pollInterval = setInterval(pollStatus, 3000);
+    } catch (e) {
+      showError('Could not connect to server. Is app.py running?');
+      btn.disabled = false;
+    }
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch(`/status/${jobId}`);
+      const data = await res.json();
+
+      if (data.status === 'running') {
+        // Animate through steps over time
+        if (stepIndex < steps.length) {
+          setStepActive(steps[stepIndex]);
+          setProgress(stepProgress[stepIndex], getStepLabel(stepIndex));
+          stepIndex++;
+        }
+      } else if (data.status === 'done') {
+        clearInterval(pollInterval);
+        setProgress(100, 'Done!');
+        setTimeout(() => showVideo(data.video_url), 500);
+      } else if (data.status === 'error') {
+        clearInterval(pollInterval);
+        showError(data.error || 'Something went wrong.');
+        document.getElementById('gen-btn').disabled = false;
+      }
+    } catch (e) {
+      clearInterval(pollInterval);
+      showError('Lost connection to server.');
+    }
+  }
+
+  function getStepLabel(i) {
+    return ['Writing script...', 'Generating visuals...', 'Recording voiceover...', 'Rendering final video...'][i] || 'Processing...';
+  }
+
+  function setProgress(pct, text) {
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('status-text').textContent = text;
+  }
+
+  function setStepActive(stepId) {
+    steps.forEach(id => {
+      const el = document.getElementById(id);
+      if (el.classList.contains('active')) el.classList.replace('active', 'done');
+    });
+    document.getElementById(stepId).classList.add('active');
+  }
+
+  function showVideo(url) {
+    document.getElementById('status-box').style.display = 'none';
+    const box = document.getElementById('result-box');
+    const video = document.getElementById('result-video');
+    const link = document.getElementById('download-link');
+    video.src = url;
+    link.href = url;
+    box.style.display = 'block';
+    document.getElementById('gen-btn').disabled = false;
+    document.getElementById('status-dot').className = 'status-dot done';
+  }
+
+  function showError(msg) {
+    document.getElementById('status-box').style.display = 'none';
+    const box = document.getElementById('error-box');
+    box.textContent = '❌ ' + msg;
+    box.style.display = 'block';
+  }
+</script>
+</body>
+</html>
