@@ -26,7 +26,6 @@
       padding: 60px 20px;
     }
 
-    /* Cinematic background glow */
     body::after {
       content: '';
       position: fixed;
@@ -45,7 +44,6 @@
       max-width: 700px;
     }
 
-    /* Header */
     .logo {
       font-family: 'Bebas Neue', sans-serif;
       font-size: clamp(64px, 12vw, 100px);
@@ -68,7 +66,6 @@
       margin-bottom: 48px;
     }
 
-    /* Card */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -119,7 +116,6 @@
     }
     select option { background: #0d0f16; }
 
-    /* Examples */
     .examples {
       display: flex;
       flex-wrap: wrap;
@@ -139,7 +135,6 @@
     }
     .chip:hover { border-color: var(--accent); color: var(--accent); }
 
-    /* Button */
     .btn {
       width: 100%;
       padding: 17px;
@@ -162,7 +157,6 @@
     }
     .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
 
-    /* Status */
     #status-box {
       display: none;
       background: var(--surface);
@@ -194,7 +188,6 @@
     }
     .status-text { font-size: 14px; font-weight: 300; color: var(--muted); }
 
-    /* Progress bar */
     .progress-track {
       height: 2px;
       background: var(--border);
@@ -209,7 +202,6 @@
       transition: width 0.6s ease;
     }
 
-    /* Steps */
     .steps {
       display: flex;
       flex-direction: column;
@@ -229,7 +221,6 @@
     .step.done { color: #4ade80; }
     .step-icon { font-size: 16px; width: 20px; text-align: center; }
 
-    /* Video result */
     #result-box {
       display: none;
       background: var(--surface);
@@ -269,7 +260,6 @@
     }
     .download-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-    /* Error */
     #error-box {
       display: none;
       background: rgba(248,113,113,0.05);
@@ -281,7 +271,6 @@
       margin-bottom: 16px;
     }
 
-    /* Footer */
     footer {
       text-align: center;
       font-size: 12px;
@@ -297,7 +286,6 @@
   <div class="logo">Flash<span>.</span></div>
   <p class="tagline">AI Video Generator &mdash; Type a topic. Get a video.</p>
 
-  <!-- Input Card -->
   <div class="card" id="input-card">
     <label>What should your video be about?</label>
     <textarea id="prompt" rows="3" placeholder="e.g. how black holes are formed, the history of pizza, life of a butterfly..."></textarea>
@@ -322,7 +310,6 @@
     <button class="btn" id="gen-btn" onclick="generate()">⚡ Generate Video</button>
   </div>
 
-  <!-- Status Card -->
   <div id="status-box">
     <div class="status-header">
       <div class="status-dot running" id="status-dot"></div>
@@ -339,10 +326,8 @@
     </div>
   </div>
 
-  <!-- Error Box -->
   <div id="error-box"></div>
 
-  <!-- Result -->
   <div id="result-box">
     <video id="result-video" controls></video>
     <div class="result-footer">
@@ -379,7 +364,6 @@
     const voice = document.getElementById('voice').value;
     const btn = document.getElementById('gen-btn');
 
-    // Reset UI
     btn.disabled = true;
     document.getElementById('result-box').style.display = 'none';
     document.getElementById('error-box').style.display = 'none';
@@ -408,7 +392,6 @@
       const data = await res.json();
 
       if (data.status === 'running') {
-        // Animate through steps over time
         if (stepIndex < steps.length) {
           setStepActive(steps[stepIndex]);
           setProgress(stepProgress[stepIndex], getStepLabel(stepIndex));

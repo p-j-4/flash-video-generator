@@ -12,7 +12,6 @@ def assemble_video(scenes: list, output_path: str = "output/video.mp4") -> str:
         audio = AudioFileClip(scene['audio_path'])
         duration = audio.duration
 
-        # If video clip failed (None), use a black image as fallback
         if scene['video_path'] is None or not os.path.exists(scene['video_path']):
             print(f"  ⚠️ No video for scene {i+1}, using fallback black frame...")
             fallback = np.zeros((512, 512, 3), dtype=np.uint8)

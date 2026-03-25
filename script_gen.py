@@ -35,26 +35,22 @@ Rules:
 
             raw = response['message']['content']
 
-            # Clean up common issues
             clean = re.sub(r'```json|```', '', raw).strip()
 
-            # Extract just the JSON object
             match = re.search(r'\{.*\}', clean, re.DOTALL)
             if match:
                 clean = match.group()
 
-            # Fix common JSON issues
-            clean = re.sub(r',\s*}', '}', clean)   # trailing commas in objects
-            clean = re.sub(r',\s*]', ']', clean)   # trailing commas in arrays
-            clean = re.sub(r'\n', ' ', clean)       # remove newlines
-            clean = re.sub(r'\t', ' ', clean)       # remove tabs
+            clean = re.sub(r',\s*}', '}', clean)   
+            clean = re.sub(r',\s*]', ']', clean)   
+            clean = re.sub(r'\n', ' ', clean)       
+            clean = re.sub(r'\t', ' ', clean)       
 
             return json.loads(clean)
 
         except json.JSONDecodeError as e:
             print(f"  ⚠️ JSON parse failed (attempt {attempt+1}/3): {e}")
             if attempt == 2:
-                # Return a safe fallback script
                 print("  🔄 Using fallback script...")
                 return {
                     "title": user_prompt.title(),

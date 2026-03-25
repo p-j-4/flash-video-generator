@@ -9,7 +9,6 @@ def generate_video_clip(prompt: str, scene_index: int, output_dir: str = "temp")
     print(f"  🎬 Generating video clip for scene {scene_index + 1}...")
 
     try:
-        # Generate image
         img_path = generate_image(prompt, scene_index, output_dir)
         img = np.array(Image.open(img_path).convert("RGB").resize((1280, 720)))
 
@@ -19,7 +18,6 @@ def generate_video_clip(prompt: str, scene_index: int, output_dir: str = "temp")
 
         for i in range(num_frames):
             t = i / num_frames
-            # Ken Burns zoom in effect
             scale = 1.0 + 0.08 * t
             new_w = int(w / scale)
             new_h = int(h / scale)
